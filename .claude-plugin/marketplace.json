@@ -1,5 +1,13 @@
 {
   "name": "claude-pins",
-  "owner": { "name": "noamsuissa01" },
-  "plugins": [{ "name": "pins", "source": "./" }]
+  "description": "Pin Claude's replies in Claude Code and jump back to them from a pinboard panel",
+  "owner": {
+    "name": "noamsuissa01"
+  },
+  "plugins": [
+    {
+      "name": "pins",
+      "source": "./"
+    }
+  ]
 }

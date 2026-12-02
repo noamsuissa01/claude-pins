@@ -4,5 +4,9 @@
   "description": "Pin Claude's replies and jump back to them from a sidebar panel",
   "types": "./types/index.d.ts",
   "license": "MIT",
-  "repository": "https://github.com/noamsuissa01/claude-pins"
+  "repository": "https://github.com/noamsuissa01/claude-pins",
+  "author": {
+    "name": "noamsuissa01",
+    "url": "https://github.com/noamsuissa01"
+  }
 }
