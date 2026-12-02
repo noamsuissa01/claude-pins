@@ -68,6 +68,9 @@ export const register: Register = on => {
       name: 'pins',
       description: 'Show pinned Claude replies on a pinboard beside the chat',
     })
+    // Open the pinboard at launch. Unasked, the engine seats it only where the
+    // terminal is wide enough to dock it beside the chat, and waits otherwise.
+    void $.ui.open({ id: PANE, title: TITLE })
 
     return next(e)
   })

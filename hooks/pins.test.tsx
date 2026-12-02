@@ -90,3 +90,16 @@ test('a value an older version stored is declined', async ($, on) => {
   )
   await pane.unmount()
 })
+
+test('the pinboard opens at session start', async ($, on) => {
+  const opened: unknown[] = []
+  on('command.register', () => ({ value: { command: 'pins' } }))
+  on('ui.open', (_: unknown, e: unknown) => {
+    opened.push(e)
+    return { value: { isPlaced: true } }
+  })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(JSON.stringify(opened)).toContain('"pins"')
+})

@@ -1,6 +1,6 @@
 {
   "name": "pins",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pin Claude's replies and jump back to them from a sidebar panel",
   "types": "./types/index.d.ts",
   "license": "MIT",
