@@ -2,8 +2,8 @@
 
 A Claude Code mod that lets you pin any of Claude's replies and jump back to it later from a side panel.
 
-- A 📍 sits at the right edge of each reply. Click it to pin the reply. It turns into 📌; click again to unpin.
-- Pinning opens the **Pins** panel beside the chat. Each row shows the start of a pinned reply. Click a row to scroll the chat back to that reply, or ✕ to unpin it.
+- A 📍 floats at the top-right corner of each reply. Click it to pin the reply. It becomes a colored, numbered 📌 (`📌2`); click again to unpin.
+- Pinning opens the **Pins** panel beside the chat: a pinboard with one colored card per pin, showing its number, how long ago you pinned it and a 2-line preview. Click a card to scroll the chat back to that reply, or ✕ to unpin it. Hovering a card lights up its reply's 📌.
 - `/pins` opens the panel at any time.
 - Pins are saved with the conversation, so `claude --resume` brings them back.
 

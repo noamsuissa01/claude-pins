@@ -49,10 +49,15 @@ test('pinning a reply lists it in the pane, and ✕ unpins it', async ($, on) =>
     })
     expect((await msg.find({ key: 'pin:m1' }))?.text).toBe('📍')
     await msg.press({ key: 'pin:m1' })
-    expect((await msg.find({ key: 'pin:m1' }))?.text).toBe('📌')
+    expect((await msg.find({ key: 'pin:m1' }))?.text).toBe('📌1')
 
     const pane = await $.ui.mount({ ...PANE, surface })
-    expect((await pane.find({ key: 'go:m1' }))?.text).toBe('1. Plan')
+    expect((await pane.find({ key: 'go:m1' }))?.text).toBe(
+      'Plan The first step is here.',
+    )
+    expect((await pane.find({ type: 'Text', text: /pinned · click/ }))?.text).toBe(
+      '1 pinned · click a card to jump',
+    )
 
     // The kit has no transcript to scroll: the jump must fail softly, with a toast.
     await pane.press({ key: 'go:m1' })
@@ -67,7 +72,8 @@ test('pinning a reply lists it in the pane, and ✕ unpins it', async ($, on) =>
   }
 })
 
-test('the empty pane says how to pin', async $ => {
+test('the empty pane says how to pin', async ($, on) => {
+  engine(on)
   const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await pane.find({ type: 'Text', text: /No pins yet/ }))?.text).toBe(
     'No pins yet.',
@@ -76,6 +82,7 @@ test('the empty pane says how to pin', async $ => {
 })
 
 test('a value an older version stored is declined', async ($, on) => {
+  engine(on)
   on('state.get', () => ({ value: { value: [{ id: 'x' }], version: 1 } }))
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await pane.find({ type: 'Text', text: /No pins yet/ }))?.text).toBe(
