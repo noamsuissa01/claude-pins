@@ -150,6 +150,9 @@ export const register: Register = on => {
     const inner = Math.max(10, columns - 4)
 
     const shown = await read($, open)
+    // A desktop draws a Button natively, on one line, so there the preview is
+    // plain wrapping text and the card gets a small Show / Hide button instead.
+    const isTerminal = e.surface === 'terminal'
 
     // Scroll the chat to the reply. Where the chat can't be scrolled (the desktop
     // app, a reply no longer drawn), open the card to show the reply instead.
@@ -177,7 +180,8 @@ export const register: Register = on => {
 
     const header = (
       <Box flexDirection="row" gap={1} marginBottom={1}>
-        <Box flexDirection="column" flexShrink={0}>
+        {/* mono: off the terminal, the drawing must sit on a fixed-width grid. */}
+        <Box flexDirection="column" flexShrink={0} mono>
           <Text color="claude">╭─╮</Text>
           <Text>
             <Text color="claude">│</Text>
@@ -194,7 +198,7 @@ export const register: Register = on => {
           <Text dimColor>
             {list.length === 0
               ? 'nothing pinned yet'
-              : `${list.length} pinned · click a card to see it`}
+              : `${list.length} pinned · ${isTerminal ? 'click a card to see it' : 'Show opens the reply'}`}
           </Text>
         </Box>
       </Box>
@@ -221,7 +225,7 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" gap={isTerminal ? 0 : 1}>
         {header}
         {list.map((pin, index) => {
           const color = colorOf(index)
@@ -244,6 +248,15 @@ export const register: Register = on => {
                 <Box flexGrow={1}>
                   <Text dimColor>{age(now - pin.pinnedAt)}</Text>
                 </Box>
+                {isTerminal ? null : (
+                  <Button
+                    key={`go:${pin.id}`}
+                    plain
+                    dimColor
+                    label={shown === pin.id ? 'Hide' : 'Show'}
+                    onPress={() => jump(pin.id)}
+                  />
+                )}
                 <Button
                   key={`unpin:${pin.id}`}
                   plain
@@ -252,7 +265,13 @@ export const register: Register = on => {
                   onPress={() => unpin(pin.id)}
                 />
               </Box>
-              {shown === pin.id ? (
+              {!isTerminal ? (
+                shown === pin.id ? (
+                  <Markdown key={`full:${pin.id}`} text={pin.full ?? pin.text} />
+                ) : (
+                  <Text>{cut(pin.text, 200)}</Text>
+                )
+              ) : shown === pin.id ? (
                 <Box flexDirection="column">
                   <Button key={`go:${pin.id}`} plain onPress={() => jump(pin.id)}>
                     <Text color={color} hover={{ scope, bold: true }}>

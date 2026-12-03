@@ -47,18 +47,23 @@ test('pinning a reply lists it in the pane, and ✕ unpins it', async ($, on) =>
     expect((await msg.find({ key: 'pin:m1' }))?.text).toBe('📌1')
 
     const pane = await $.ui.mount({ ...PANE, surface })
+    // The terminal presses the preview itself; a desktop, a Show button beside ✕.
+    const terminal = surface === 'terminal'
     expect((await pane.find({ key: 'go:m1' }))?.text).toBe(
-      'Plan The first step is here.',
+      terminal ? 'Plan The first step is here.' : 'Show',
     )
-    expect((await pane.find({ type: 'Text', text: /pinned · click/ }))?.text).toBe(
-      '1 pinned · click a card to see it',
+    expect(
+      (await pane.find({ type: 'Text', text: /^Plan The first/ }))?.text,
+    ).toBe('Plan The first step is here.')
+    expect((await pane.find({ type: 'Text', text: /^1 pinned · / }))?.text).toBe(
+      terminal ? '1 pinned · click a card to see it' : '1 pinned · Show opens the reply',
     )
 
     // The kit has no transcript to scroll, as the desktop app: the card opens to
     // show the whole reply instead, and a second press closes it.
     await pane.press({ key: 'go:m1' })
     expect((await pane.find({ key: 'full:m1' }))?.text).toContain('The **first** step')
-    expect((await pane.find({ key: 'go:m1' }))?.text).toBe('▾ close')
+    expect((await pane.find({ key: 'go:m1' }))?.text).toBe(terminal ? '▾ close' : 'Hide')
     await pane.press({ key: 'go:m1' })
     expect(await pane.find({ key: 'full:m1' })).toBeUndefined()
 
