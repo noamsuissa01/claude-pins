@@ -9,6 +9,10 @@ const TITLE = 'Pins'
 const pins = atom({ plugin: 'pins', key: 'list' } as const, [], {
   shape: 'pins-1',
 })
+// The card shown open, where the chat can't be scrolled to its reply.
+const open = atom({ plugin: 'pins', key: 'open' } as const, '')
+// A pin keeps this much of its reply's markdown, to show when the card opens.
+const FULL_MAX = 20_000
 
 // Each card takes the next color, and its reply's badge takes the same one.
 const PALETTE: readonly Color[] = [
@@ -95,6 +99,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const id = e.requestId
     const text = snippet(e.props.text)
+    const full = e.props.text.slice(0, FULL_MAX)
 
     const toggle = async () => {
       const pinnedAt = await $.clock.now()
@@ -104,7 +109,7 @@ export const register: Register = on => {
         current =>
           current.some(pin => pin.id === id)
             ? current.filter(pin => pin.id !== id)
-            : [...current, { id, text, pinnedAt }],
+            : [...current, { id, text, pinnedAt, full }],
         { lasts: 'transcript' },
       )
       if (after.some(pin => pin.id === id)) {
@@ -137,14 +142,22 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Markdown, Text } = $.ui.resolve(e)
     const list = await read($, pins)
     const now = await $.clock.now()
     const columns = Math.max(16, e.props.bodyColumns ?? 40)
     // Inside a card: two border cells and one cell of padding each side.
     const inner = Math.max(10, columns - 4)
 
+    const shown = await read($, open)
+
+    // Scroll the chat to the reply. Where the chat can't be scrolled (the desktop
+    // app, a reply no longer drawn), open the card to show the reply instead.
     const jump = async (id: string) => {
+      if (shown === id) {
+        await update($, open, () => '')
+        return
+      }
       const why = await $.ui
         .scroll({ to: { requestId: id }, block: 'start' })
         .then(
@@ -152,13 +165,15 @@ export const register: Register = on => {
           (error: unknown) => String(error),
         )
       if (why !== undefined) {
-        $.ui.toast(`Can't scroll to that reply here (${why})`)
+        await update($, open, () => id)
       }
     }
-    const unpin = (id: string) =>
-      update($, pins, current => current.filter(pin => pin.id !== id), {
+    const unpin = async (id: string) => {
+      await update($, pins, current => current.filter(pin => pin.id !== id), {
         lasts: 'transcript',
       })
+      if (shown === id) await update($, open, () => '')
+    }
 
     const header = (
       <Box flexDirection="row" gap={1} marginBottom={1}>
@@ -179,7 +194,7 @@ export const register: Register = on => {
           <Text dimColor>
             {list.length === 0
               ? 'nothing pinned yet'
-              : `${list.length} pinned · click a card to jump`}
+              : `${list.length} pinned · click a card to see it`}
           </Text>
         </Box>
       </Box>
@@ -237,9 +252,20 @@ export const register: Register = on => {
                   onPress={() => unpin(pin.id)}
                 />
               </Box>
-              <Button key={`go:${pin.id}`} plain onPress={() => jump(pin.id)}>
-                <Text hover={{ scope, color }}>{cut(pin.text, inner * 2)}</Text>
-              </Button>
+              {shown === pin.id ? (
+                <Box flexDirection="column">
+                  <Button key={`go:${pin.id}`} plain onPress={() => jump(pin.id)}>
+                    <Text color={color} hover={{ scope, bold: true }}>
+                      ▾ close
+                    </Text>
+                  </Button>
+                  <Markdown key={`full:${pin.id}`} text={pin.full ?? pin.text} />
+                </Box>
+              ) : (
+                <Button key={`go:${pin.id}`} plain onPress={() => jump(pin.id)}>
+                  <Text hover={{ scope, color }}>{cut(pin.text, inner * 2)}</Text>
+                </Button>
+              )}
             </Box>
           )
         })}

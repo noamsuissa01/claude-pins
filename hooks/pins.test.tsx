@@ -36,11 +36,6 @@ function engine(on: any) {
 
 test('pinning a reply lists it in the pane, and ✕ unpins it', async ($, on) => {
   engine(on)
-  const toasts: unknown[] = []
-  on('ui.toast', (_: unknown, e: unknown) => {
-    toasts.push(e)
-    return { value: undefined }
-  })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const msg = await $.ui.mount({
@@ -56,13 +51,16 @@ test('pinning a reply lists it in the pane, and ✕ unpins it', async ($, on) =>
       'Plan The first step is here.',
     )
     expect((await pane.find({ type: 'Text', text: /pinned · click/ }))?.text).toBe(
-      '1 pinned · click a card to jump',
+      '1 pinned · click a card to see it',
     )
 
-    // The kit has no transcript to scroll: the jump must fail softly, with a toast.
+    // The kit has no transcript to scroll, as the desktop app: the card opens to
+    // show the whole reply instead, and a second press closes it.
     await pane.press({ key: 'go:m1' })
-    expect(toasts.length).toBeGreaterThan(0)
-    toasts.length = 0
+    expect((await pane.find({ key: 'full:m1' }))?.text).toContain('The **first** step')
+    expect((await pane.find({ key: 'go:m1' }))?.text).toBe('▾ close')
+    await pane.press({ key: 'go:m1' })
+    expect(await pane.find({ key: 'full:m1' })).toBeUndefined()
 
     await pane.press({ key: 'unpin:m1' })
     expect(await pane.find({ key: 'go:m1' })).toBeUndefined()
